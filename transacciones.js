@@ -240,9 +240,10 @@ export async function vistaTransacciones(id) {
       db.rpc('lineas_transaccion', { p_transaccion: t.id }).then((r) => {
         if (r.error) return;
         cajaLineas.replaceChildren(h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla estado' },
-          h('thead', null, h('tr', null, h('th', null, 'Cuenta'), h('th', { class: 'num' }, 'Débito'), h('th', { class: 'num' }, 'Crédito'))),
+          h('thead', null, h('tr', null, h('th', null, 'Cuenta'), h('th', null, 'Documento'), h('th', { class: 'num' }, 'Débito'), h('th', { class: 'num' }, 'Crédito'))),
           h('tbody', null, (r.data || []).map((l) => h('tr', null,
             h('td', null, (nombreCuenta[l.cuenta_id] || '') + (l.auxiliar_id && auxPorId()[l.auxiliar_id] ? ' · ' + etiquetaAux(auxPorId()[l.auxiliar_id]) : '')),
+            h('td', null, l.documento || ''),
             h('td', { class: 'num' }, Number(l.debito) ? dinero(l.debito) : ''),
             h('td', { class: 'num' }, Number(l.credito) ? dinero(l.credito) : '')))))));
       });
@@ -343,7 +344,7 @@ export async function vistaTransacciones(id) {
     // Retención del ITBMS: solo empresas contribuyentes; en ventas y compras a crédito se anota al cobrar o pagar
     const llevaRetencion = () => !!empresa.contribuyente_itbms && st.tipo !== 'otro' && !esCredito();
 
-    function nuevaLinea() { return { cuenta: '', aux: '', debito: '', credito: '' }; }
+    function nuevaLinea() { return { cuenta: '', aux: '', documento: '', debito: '', credito: '' }; }
 
     function porDefecto() {
       st.multi = false;
@@ -391,7 +392,7 @@ export async function vistaTransacciones(id) {
       st.multi = editando.tipo !== 'compuesto' && !!editando.multilinea;
       if (lineasIni && lineasIni.length) {
         st.lineas = lineasIni.map((l) => ({
-          cuenta: l.cuenta_id, aux: l.auxiliar_id || '',
+          cuenta: l.cuenta_id, aux: l.auxiliar_id || '', documento: l.documento || '',
           debito: Number(l.debito) > 0 ? String(l.debito) : '', credito: Number(l.credito) > 0 ? String(l.credito) : ''
         }));
       }
@@ -640,7 +641,7 @@ export async function vistaTransacciones(id) {
       const [d, c] = sumasCompuesto();
       if (d !== c) { toast(`El asiento no cuadra: débitos ${dinero(d)} y créditos ${dinero(c)}.`, 'error'); return; }
       boton.disabled = true;
-      const lineas = us.map((l) => ({ cuenta_id: l.cuenta, auxiliar_id: l.aux || null, debito: Number(l.debito || 0), credito: Number(l.credito || 0) }));
+      const lineas = us.map((l) => ({ cuenta_id: l.cuenta, auxiliar_id: l.aux || null, documento: (l.documento || '').trim() || null, debito: Number(l.debito || 0), credito: Number(l.credito || 0) }));
       const comunes = { p_fecha: st.fecha, p_tercero_id: st.tercero || null, p_numero: texto(st.factura), p_descripcion: texto(st.descripcion), p_lineas: lineas, p_tipo: st.tipo };
       const { data: nuevoId, error } = await db.rpc(editando ? 'editar_transaccion_compuesta' : 'registrar_transaccion_compuesta',
         editando ? { p_transaccion: editando.id, ...comunes } : { p_empresa: id, ...comunes });
@@ -684,6 +685,7 @@ export async function vistaTransacciones(id) {
           datos: auxDatos, valor: l.aux, alCambiar: (v) => { l.aux = v; }, redibujar: pintarForm
         }),
         h('div', { class: 'par-montos' }, monto('debito', 'Débito', l), monto('credito', 'Crédito', l)),
+        h('input', { type: 'text', placeholder: 'N.º de documento de esta línea (opcional)', value: l.documento || '', oninput: (e) => { l.documento = e.target.value; } }),
         h('button', {
           class: 'btn btn-sec btn-peq', type: 'button',
           onclick: () => {
@@ -703,9 +705,11 @@ export async function vistaTransacciones(id) {
           h('option', { value: '' }, '(sin registrar)'),
           terceros.map((t) => h('option', { value: t.id }, `${t.razon_social}${t.ruc ? ' · ' + t.ruc : ''}`))),
         'Se anota en las líneas de clientes y de proveedores.'),
-        campo('Número de documento', h('input', { type: 'text', value: st.factura, oninput: (e) => { st.factura = e.target.value; } })),
+        campo('Número de documento general', h('input', { type: 'text', value: st.factura, oninput: (e) => { st.factura = e.target.value; } }),
+          'Lo usan las líneas que no tengan su propio número.'),
         campo('Descripción breve', h('input', { type: 'text', value: st.descripcion, oninput: (e) => { st.descripcion = e.target.value; } })),
-        h('div', { class: 'grupo' }, h('h3', null, 'Líneas'), ...cajas,
+        h('div', { class: 'grupo' }, h('h3', null, 'Líneas'),
+          h('p', { class: 'ayuda' }, 'Cada línea puede llevar su número de documento. Si cobraste una parte en efectivo y el resto queda por cobrar, pon en Caja el número de la factura fiscal y en Clientes una referencia provisional (por ejemplo REF-001). Cuando emitas la factura fiscal del saldo, edita el asiento y cambia la referencia por el número real. Por cobrar y el Estado de cuenta muestran el número de la línea de Clientes.'), ...cajas,
           h('button', { class: 'btn btn-sec btn-peq', type: 'button', onclick: () => { st.lineas.push(nuevaLinea()); pintarForm(); } }, '+ Agregar línea')),
         tot,
         boton));
