@@ -370,4 +370,9 @@ input.drsal-in { width: 6.5rem; min-width: 0; padding: 6px 8px; text-align: righ
 
 .aviso-priv h3 { font-size: 0.95rem; margin: 12px 0 2px; }
 .aviso-priv p { margin: 0 0 4px; line-height: 1.45; }
+/* Conciliaciones de Cajas: conteo por denominación */
+.fila-conteo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.fila-conteo .conteo-nombre { flex: 1; }
+.fila-conteo input { width: 84px; text-align: right; }
+.fila-conteo .ayuda { min-width: 84px; text-align: right; }
 /* FIN DEL ARCHIVO styles.css */

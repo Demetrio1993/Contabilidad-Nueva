@@ -16,6 +16,7 @@ import { vistaDrAsalariados } from './drsal.js';
 import { vistaCartera } from './cartera.js';
 import { vistaActivos } from './activos.js';
 import { vistaConciliacion } from './conciliacion.js';
+import { vistaCajas } from './cajas.js';
 import { vistaInventario } from './inventario.js';
 import { vistaAnalisis } from './analisis.js';
 import { vistaPanel } from './panel.js';
@@ -529,6 +530,7 @@ async function render() {
       else if (p[2] === 'cartera') await vistaCartera(id);
       else if (p[2] === 'activos') await vistaActivos(id);
       else if (p[2] === 'conciliacion') await vistaConciliacion(id);
+      else if (p[2] === 'cajas') await vistaCajas(id);
       else if (p[2] === 'inventario') await vistaInventario(id);
       else if (p[2] === 'analisis') await vistaAnalisis(id);
       else if (p[2] === 'panel') await vistaPanel(id);
