@@ -5,6 +5,12 @@ import { db, h, toast, traducirError } from './lib.js';
 
 const FUNCION = 'notificar-auxiliar';
 
+// Instalación como app (Chrome ofrece instalarla cuando cumple los requisitos)
+let ofertaInstalar = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ofertaInstalar = e; window.dispatchEvent(new Event('oferta-instalar')); });
+window.addEventListener('appinstalled', () => { ofertaInstalar = null; });
+const esApp = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
 function aBytes(base64url) {
   const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
   const bin = atob((base64url + pad).replace(/-/g, '+').replace(/_/g, '/'));
@@ -45,7 +51,24 @@ export function seccionAvisosAuxiliar(empresa) {
   }
   const estado = h('p', { class: 'ayuda' }, 'Revisando…');
   const botones = h('div', { class: 'acciones' });
-  caja.append(estado, botones);
+  const instalar = h('div', null);
+  function pintarInstalar() {
+    instalar.replaceChildren();
+    if (esApp()) { instalar.append(h('p', { class: 'ayuda' }, '✔ Estás usando la app instalada.')); return; }
+    if (ofertaInstalar) {
+      instalar.append(
+        h('p', { class: 'ayuda' }, 'Ahora está abierta como página de Chrome. Instálala como app para que tenga sus propias notificaciones.'),
+        h('button', { class: 'btn btn-bloque', type: 'button', onclick: async () => {
+          const o = ofertaInstalar; ofertaInstalar = null; pintarInstalar();
+          try { await o.prompt(); await o.userChoice; } catch { /* sin respuesta */ }
+        } }, 'Instalar como app'));
+    } else {
+      instalar.append(h('p', { class: 'ayuda' }, 'Para instalarla como app: menú ⋮ de Chrome > "Instalar aplicación". Si solo aparece "Agregar a la pantalla principal", se crea un acceso directo y no una app.'));
+    }
+  }
+  window.addEventListener('oferta-instalar', pintarInstalar);
+  pintarInstalar();
+  caja.append(estado, botones, instalar);
 
   async function suscripcionActual() {
     const reg = await navigator.serviceWorker.ready;
