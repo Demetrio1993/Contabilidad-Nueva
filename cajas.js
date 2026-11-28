@@ -223,11 +223,11 @@ export async function vistaCajas(id) {
       };
       const contabilizarDiferencia = () => {
         let cerrarM;
-        const otra = h('select', null, h('option', { value: '' }, dif < 0 ? 'Faltantes de caja (7.2.01.006)' : 'Sobrantes de caja (7.1.01.003)'),
+        const otra = h('select', null, h('option', { value: '' }, dif < 0 ? 'Faltantes de caja (1.1.03.005, por cobrar)' : 'Sobrantes de caja (4.2.01.004)'),
           est.todas.filter((c) => c.id !== aq.cuenta_id).map((c) => h('option', { value: c.id }, `${c.numero} ${c.nombre}`)));
         cerrarM = modal(dif < 0 ? 'Registrar el faltante' : 'Registrar el sobrante', h('div', null,
-          h('p', { class: 'ayuda' }, `${dif < 0 ? 'Faltante' : 'Sobrante'} de ${dinero(Math.abs(dif))}. Por defecto va a ${dif < 0 ? 'otros egresos' : 'otros ingresos'}. `
-            + (dif < 0 ? 'Si el responsable debe reponerlo, elige una cuenta por cobrar al empleado.' : 'Si hay que devolverlo a un cliente, elige la cuenta de pasivo que corresponda.')),
+          h('p', { class: 'ayuda' }, `${dif < 0 ? 'Faltante' : 'Sobrante'} de ${dinero(Math.abs(dif))}. Por defecto va a ${dif < 0 ? 'otras cuentas por cobrar (el responsable lo repone)' : 'otros ingresos (4.2.01.004)'}. `
+            + (dif < 0 ? 'Si el faltante no se va a recuperar, elige la cuenta de gasto que corresponda.' : 'Si hay que devolverlo a un cliente, elige la cuenta de pasivo que corresponda.')),
           campo('Cuenta de contrapartida', otra),
           h('button', { class: 'btn btn-bloque', type: 'button', onclick: async () => {
             cerrarM(); await rpc('contabilizar_diferencia_arqueo', { p_arqueo: aq.id, p_contrapartida: otra.value || null }, 'Diferencia contabilizada.');
@@ -358,7 +358,7 @@ export async function vistaCajas(id) {
           h('p', null, '2. Cuenta billetes y monedas por denominación y anota los cheques o valores que haya en caja.'),
           h('p', null, '3. Compara el total con el saldo del mayor a esa fecha. Si todo está registrado, coinciden y el saldo no cambia.'),
           h('p', null, '4. Lo que ya ocurrió y falta en libros (vales, pagos, depósitos al banco, cobros) se registra como partida, con su documento. Eso sí cambia el saldo de libros.'),
-          h('p', null, '5. Lo que no se pueda explicar es un sobrante o un faltante: se registra en 7.1.01.003 o 7.2.01.006, o en una cuenta por cobrar al responsable si debe reponerlo, y se investiga.'),
+          h('p', null, '5. Lo que no se pueda explicar es un sobrante o un faltante: el sobrante se registra en 4.2.01.004 Sobrantes de caja y el faltante en 1.1.03.005 por cobrar al responsable; si el faltante no se recupera, se elige una cuenta de gasto. Siempre se investiga.'),
           h('p', null, '6. Cierra el arqueo, descarga el acta y haz que la firmen el responsable y el testigo. Revisa también las alertas: saldos negativos, movimientos sin documento, asientos manuales y ventas sin factura fiscal.'),
           h('p', { class: 'ayuda' }, 'Base: la NIIF para las PYMES define el efectivo (Sección 7) y exige corregir los errores (Sección 10). El arqueo es una práctica de control interno; las NIA son normas del auditor y no fijan un formato para el contador. No encontré una norma panameña que fije el formato del arqueo para empresas privadas.'))
       ].filter(Boolean));
