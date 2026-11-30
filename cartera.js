@@ -5,6 +5,7 @@ import {
 } from './lib.js';
 import { barraExportar } from './informes.js';
 import { tablaSimple } from './fiscal.js';
+import { tarjetaIncobrables } from './incobrables.js';
 
 const NUM = (v) => Number(v || 0);
 const TRAMOS = [['hasta_30', 'Hasta 30'], ['d31_60', '31-60'], ['d61_90', '61-90'], ['d91_120', '91-120'],
@@ -194,7 +195,8 @@ export async function vistaCartera(id) {
             })).concat([{ c: ['Saldo final', '', '', '', '', ult], e: 'total' }]), 'ancha'));
         }
       }
-      zona.replaceChildren(barraExportar({ empresa, obtener: obtenerExport }), cuerpo);
+      zona.replaceChildren(barraExportar({ empresa, obtener: obtenerExport }), cuerpo,
+        est.vista === 'morosidad' && est.tipo === 'cliente' ? tarjetaIncobrables(empresa, est.fecha, pintar) : null);
     } catch (e) {
       zona.replaceChildren(h('div', { class: 'tarjeta error' }, h('p', null, traducirError(e))));
     }
