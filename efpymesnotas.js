@@ -172,7 +172,7 @@ export const DEFS = [
   {
     clave: 'extraordinarios', tipo: 'resultado', titulo: 'Otros egresos', bandas: [8],
     ref: 'Estado de resultados: Otros gastos y egresos (grupo 7.2 del catálogo).',
-    texto: () => 'Comprende partidas ajenas a la operación normal del negocio. La NIIF para las PYMES no permite presentar ni describir ninguna partida de ingreso o gasto como extraordinaria (Sección 5); por eso, en estos estados las cuentas de egresos extraordinarios del catálogo se muestran como "Otros gastos y egresos", con su naturaleza e importe en el cuadro. [Completar: naturaleza de cada partida y si debe reclasificarse a otro rubro, por ejemplo a gastos de operación.]'
+    texto: () => 'Comprende partidas ajenas a la operación normal del negocio. En estos estados se muestran como "Otros gastos y egresos", con su naturaleza e importe en el cuadro. [Completar: naturaleza de cada partida y si debe reclasificarse a otro rubro, por ejemplo a gastos de operación.]',
   },
   {
     clave: 'impuestos_renta', tipo: 'resultado', titulo: 'Impuesto sobre la renta y seguro educativo', bandas: [10],

@@ -476,7 +476,7 @@ export function construirPdf(specs, meta) {
     const W = horiz ? 841.89 : 595.28; const H = horiz ? 595.28 : 841.89;
     const M = 36; const util = W - 2 * M; const pie = 34;
     let pag = null; let y = 0;
-    const nueva = () => { pag = { W, H, ops: [] }; paginas.push(pag); y = M; };
+    const nueva = () => { pag = { W, H, ops: [], spec }; paginas.push(pag); y = M; };
     const Y = (v) => (H - v).toFixed(2);
     const texto = (s, x, base, tam, neg, color) => {
       if (s === '' || s === null || s === undefined) return;
@@ -737,6 +737,11 @@ export function construirPdf(specs, meta) {
     const base = p.H - 22;
     p.ops.push(`0.82 0.85 0.84 RG 0.5 w 36 ${(p.H - 30).toFixed(2)} m ${(p.W - 36).toFixed(2)} ${(p.H - 30).toFixed(2)} l S`);
     p.ops.push(`BT /F1 7.5 Tf 0.35 0.4 0.38 rg 36 ${base.toFixed(2)} Td (${literal(`Generado el ${generado} · Contabilidad para Empresas · Demetrio Dutari Castro, CPA`)}) Tj ET`);
+    if (p.spec) { // empresa, informe y período en todas las páginas
+      let enc = `${emp.nombre} · ${p.spec.titulo}${p.spec.subtitulo ? ' · ' + p.spec.subtitulo : ''}`;
+      while (enc.length > 4 && anchoTexto(enc, 7, false) > p.W - 72) enc = enc.slice(0, -2);
+      p.ops.push(`BT /F1 7 Tf 0.35 0.4 0.38 rg 36 ${(p.H - 11).toFixed(2)} Td (${literal(enc)}) Tj ET`);
+    }
     const t = `Página ${i + 1} de ${total}`;
     p.ops.push(`BT /F1 7.5 Tf 0.35 0.4 0.38 rg ${(p.W - 36 - anchoTexto(t, 7.5, false)).toFixed(2)} ${base.toFixed(2)} Td (${literal(t)}) Tj ET`);
   });
