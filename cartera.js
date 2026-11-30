@@ -196,7 +196,7 @@ export async function vistaCartera(id) {
         }
       }
       zona.replaceChildren(barraExportar({ empresa, obtener: obtenerExport }), cuerpo,
-        est.vista === 'morosidad' && est.tipo === 'cliente' ? tarjetaIncobrables(empresa, est.fecha, pintar) : null);
+        ...(est.vista === 'morosidad' && est.tipo === 'cliente' ? [tarjetaIncobrables(empresa, est.fecha, pintar)] : []));
     } catch (e) {
       zona.replaceChildren(h('div', { class: 'tarjeta error' }, h('p', null, traducirError(e))));
     }
