@@ -60,6 +60,18 @@ function filasGrupo(g, ctx, etiquetaAjuste) {
   return out;
 }
 
+const ES_2027 = (ctx) => Number(ctx.anio) >= 2027;
+function tablaAntiguedad(ctx) {
+  const f = (ctx.aging || []).filter((r) => NUM(r.orden) === 1);
+  if (!f.length) return [];
+  const t = (k) => f.reduce((x, r) => x + NUM(r[k]), 0);
+  const filas = [['hasta_30', 'Hasta 30 días'], ['d31_60', 'De 31 a 60 días'], ['d61_90', 'De 61 a 90 días'], ['d91_120', 'De 91 a 120 días'],
+    ['d121_150', 'De 121 a 150 días'], ['d151_180', 'De 151 a 180 días'], ['mas_180', 'Más de 180 días']]
+    .map(([k, c]) => ({ k: 'det', c, a: r2(t(k)), p: null }));
+  return [{ k: 'titulo', c: 'Antigüedad de las cuentas por cobrar comerciales (Sección 11, párrafo 11.43)' }, ...filas,
+    { k: 'total', c: 'Total antes de la provisión por incobrables', a: r2(f.reduce((x, r) => x + NUM(r.total), 0)), p: null, m: true }];
+}
+
 function tablaBalance(def, ctx) {
   const grupos = ctx.bal.filter((r) => r.fila === 'detalle' && def.n3.includes(r.numero));
   const extra = def.conSinNumero ? ctx.bal.filter((r) => r.fila === 'detalle' && !r.numero && banda(r) === 7) : [];
@@ -80,6 +92,15 @@ function tablaBalance(def, ctx) {
     out.push({ k: 'det', c: 'Adquisiciones netas de bajas (calculadas por diferencia)', a: r2(finA - iniA + dep('actual')), p: r2(finP - iniP + dep('anterior')) });
     out.push({ k: 'det', c: '(−) Depreciación del año', a: r2(-dep('actual')), p: r2(-dep('anterior')) });
     out.push({ k: 'total', c: 'Valor en libros neto al final del año', a: r2(finA), p: r2(finP), m: true });
+  }
+  // Tercera edición (desde el 1/1/2027, aplicación prospectiva)
+  if (def.clave === 'cxc' && ES_2027(ctx)) out.push(...tablaAntiguedad(ctx));
+  if (def.clave === 'obligaciones' && ES_2027(ctx) && grupos.some((g) => NUM(g.actual) || NUM(g.anterior))) {
+    const fin = sumaCol(grupos, 'actual'); const ini = sumaCol(grupos, 'anterior');
+    out.push({ k: 'titulo', c: 'Conciliación de los pasivos que surgen de actividades de financiación (Sección 7, párrafo 7.19A)' });
+    out.push({ k: 'det', c: 'Saldo al inicio del año', a: r2(ini), p: null });
+    out.push({ k: 'det', c: 'Variación del año (flujos de efectivo y cambios que no son en efectivo: completar el detalle)', a: r2(fin - ini), p: null });
+    out.push({ k: 'total', c: 'Saldo al final del año', a: r2(fin), p: null, m: true });
   }
   return out;
 }
@@ -195,6 +216,13 @@ export function modeloNotas(ctx) {
       editadaTexto: o.texto != null, editadaTabla: !!o.tabla, tituloInicial: d.titulo
     };
   });
+  if (ES_2027(ctx)) { // tercera edición: información sobre políticas contables materiales (8.5)
+    const pol = lista.find((x) => x.clave === 'politicas');
+    if (pol) {
+      if (!pol.editadaTexto) pol.texto = 'Se presenta la información sobre políticas contables que es material o tiene importancia relativa (Sección 8, párrafo 8.5). Las demás políticas no se detallan.\n\n' + pol.texto;
+      if (pol.titulo === pol.tituloInicial) pol.titulo = 'Información sobre políticas contables materiales';
+    }
+  }
   return { lista, numNota };
 }
 
