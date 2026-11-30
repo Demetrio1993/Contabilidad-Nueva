@@ -210,6 +210,11 @@ export const DEFS = [
     texto: () => 'Los intereses y los impuestos pagados en el año se clasifican en las actividades de operación. El efectivo y los equivalentes de efectivo del estado de flujos de efectivo coinciden con la partida de efectivo del estado de situación financiera. Durante el año no hubo transacciones de inversión o de financiamiento que no hayan requerido el uso de efectivo. [Completar: escribir en el cuadro los impuestos y los intereses pagados en el año y describir las transacciones no monetarias, si las hubo.]'
   },
   {
+    clave: 'correccion_errores', tipo: 'opcional', titulo: 'Corrección de errores de períodos anteriores',
+    ref: 'Estado de cambios en el patrimonio: utilidades acumuladas (Sección 10, párrafos 10.21 a 10.23).',
+    texto: (c) => `Durante ${c.anio} se registraron correcciones de partidas de períodos anteriores en utilidades acumuladas, que se muestran en el cuadro. [Completar: naturaleza del error de cada partida (por ejemplo, un gasto o un ingreso omitido).] [Completar: período en que se originó y partidas de los estados financieros afectadas.] [Completar: importe de la corrección para cada período anterior presentado y al comienzo del primer período anterior presentado; si no se pudo determinar, explicar por qué no fue practicable (párrafo 10.22).] Si el error es significativo, la información comparativa se reexpresa (párrafo 10.21); esta información no se repite en los estados financieros de períodos posteriores.`
+  },
+  {
     clave: 'posteriores', tipo: 'texto', titulo: 'Hechos posteriores al período sobre el que se informa',
     ref: 'Se relaciona con todos los estados financieros (Sección 32).',
     texto: (c) => `La administración evaluó los hechos ocurridos entre el 31 de diciembre de ${c.anio} y la fecha de autorización de estos estados financieros. No se identificaron hechos que requieran ajustar las cifras ni revelaciones adicionales. [Confirmar con el propietario a la fecha de emisión.]`

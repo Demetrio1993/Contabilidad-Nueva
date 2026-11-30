@@ -89,12 +89,13 @@ export async function vistaEstadosPymes(id) {
     for (const r of [bal, res, pat, flu, balPrev]) if (r.error) throw r.error;
     const prefijos = new Set(['6.1.06.']);
     [...(bal.data || []), ...(res.data || [])].forEach((r) => { if (r.numero) prefijos.add(`${r.numero}.`); });
-    const [det, notas, cifras, cont, certs] = await Promise.all([
+    const [det, notas, cifras, cont, certs, corr] = await Promise.all([
       db.rpc('efpymes_detalle', { p_empresa: id, p_anio: anio, p_prefijos: [...prefijos] }),
       db.from('efpymes_notas').select('clave, titulo, texto, tabla').eq('empresa_id', id).eq('anio', anio),
       db.from('cifras_anteriores').select('estado, numero').eq('empresa_id', id).eq('anio', anio),
       db.from('efpymes_contador').select('datos').maybeSingle(),
-      db.from('efpymes_certificados').select('tipo, datos').eq('empresa_id', id).eq('anio', anio)
+      db.from('efpymes_certificados').select('tipo, datos').eq('empresa_id', id).eq('anio', anio),
+      db.rpc('correcciones_anteriores', { p_empresa: id, p_anio: anio })
     ]);
     for (const r of [det, notas, cont, certs]) if (r.error) throw r.error;
     const over = new Map((notas.data || []).map((n) => [n.clave, { titulo: n.titulo, texto: n.texto, tabla: n.tabla }]));
@@ -103,7 +104,7 @@ export async function vistaEstadosPymes(id) {
     (certs.data || []).forEach((c) => { est.certs[c.tipo] = c.datos || {}; });
     est.ctx = {
       empresa, anio, bal: bal.data || [], res: res.data || [], pat: pat.data || [], flu: flu.data || [], balPrev: balPrev.data || [],
-      det: det.data || [], over, hayManuales: est.manuales.size > 0, contador: (cont.data && cont.data.datos) || {}
+      det: det.data || [], corr: corr.error ? [] : (corr.data || []), over, hayManuales: est.manuales.size > 0, contador: (cont.data && cont.data.datos) || {}
     };
     est.modelo = construirTodo(est.ctx);
   }

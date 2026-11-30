@@ -107,6 +107,12 @@ function tablaResultado(def, ctx) {
 
 const sumaN3 = (ctx, lista, col) => sumaCol(ctx.bal.filter((r) => r.fila === 'detalle' && lista.includes(r.numero)), col);
 
+function tablaCorreccion(ctx) {
+  const f = (ctx.corr || []).map((r) => ({ k: 'det', c: `${String(r.fecha).slice(8, 10)}/${String(r.fecha).slice(5, 7)}/${String(r.fecha).slice(0, 4)} · asiento ${r.asiento} · ${r.descripcion}`, a: r2(NUM(r.credito) - NUM(r.debito)), p: null }));
+  const total = (ctx.corr || []).reduce((t, r) => t + NUM(r.credito) - NUM(r.debito), 0);
+  return f.length ? [...f, { k: 'total', c: 'Efecto neto en utilidades acumuladas (aumento si es positivo)', a: r2(total), p: null, m: true }] : [];
+}
+
 function tablaEspecial(def, ctx) {
   if (def.clave === 'partes') {
     const ap = ctx.pat.find((r) => NUM(r.orden) === 1020); const re = ctx.pat.find((r) => NUM(r.orden) === 1030);
@@ -152,6 +158,7 @@ function tablaSistema(def, ctx) {
   if (def.tipo === 'balance') return tablaBalance(def, ctx);
   if (def.tipo === 'resultado') return tablaResultado(def, ctx);
   if (def.tipo === 'especial') return tablaEspecial(def, ctx);
+  if (def.tipo === 'opcional') return tablaCorreccion(ctx);
   return [];
 }
 
@@ -161,6 +168,7 @@ function conTablaUtil(def, ctx) {
     return g.some((r) => NUM(r.actual) || NUM(r.anterior));
   }
   if (def.tipo === 'resultado') return ctx.res.some((r) => r.fila === 'detalle' && def.bandas.includes(banda(r)) && (NUM(r.actual) || NUM(r.anterior)));
+  if (def.tipo === 'opcional') return (ctx.corr || []).length > 0;
   return true;
 }
 
