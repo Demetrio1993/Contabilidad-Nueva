@@ -6,6 +6,7 @@ import {
 } from './lib.js';
 import { barraExportar, abrirAjuste } from './informes.js';
 import { tarjetaVerificacion } from './verificacion.js';
+import { seccionAlertas } from './alertas.js';
 import { cargarCierreFiscal, tarjetaCierreFiscal, specCierreFiscal } from './cierrefiscal.js';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
@@ -282,7 +283,7 @@ export async function vistaCierre(id) {
           empresa,
           obtener: () => (est.datos ? { specs: specs(est.datos), archivo: `${empresa.razon_social}-cierre-${est.anio}` } : null)
         })),
-        tarjetaVerificacion({ empresa, anio: est.anio }), tarjetaImpuestos(d), tarjetaCierreFiscal(d.fiscal, est.anio), seccionAnual(d), seccionMensual(d));
+        seccionAlertas(empresa, true), tarjetaVerificacion({ empresa, anio: est.anio }), tarjetaImpuestos(d), tarjetaCierreFiscal(d.fiscal, est.anio), seccionAnual(d), seccionMensual(d));
     } catch (e) {
       est.datos = null;
       zona.replaceChildren(h('div', { class: 'tarjeta error' }, h('p', null, traducirError(e))));
