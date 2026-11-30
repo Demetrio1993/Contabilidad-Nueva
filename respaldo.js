@@ -2,7 +2,7 @@
 // y en un Excel legible: catálogo, diario, transacciones, clientes y proveedores, estados financieros, declaración de renta,
 // impuestos, anexos, cartera, activos, inventario, conciliación, presupuesto y el resto de las tablas.
 // Los archivos adjuntos (fotos y PDF) no van dentro: el respaldo incluye solo su lista.
-import { db, h, toast, traducirError, hoy, fechaCorta, irA } from './lib.js';
+import { db, h, toast, traducirError, hoy, fechaCorta, irA, campo } from './lib.js';
 import { construirXlsx, descargar } from './exportar.js';
 
 // [tabla, columna del filtro]
@@ -209,7 +209,7 @@ function hojasAdicionales(d) {
 }
 
 // Hojas legibles del Excel
-export function armarSpecs(d) {
+export function armarSpecs(d, sinExtra) {
   const t = d.tablas;
   const cuentas = t.cuentas || [];
   const porCuenta = Object.fromEntries(cuentas.map((c) => [c.id, c]));
@@ -256,7 +256,49 @@ export function armarSpecs(d) {
     columnas: [{ t: 'Nombre', w: 1 }, { t: 'Tipo' }, { t: 'RUC' }, { t: 'DV' }, { t: 'Teléfono' }, { t: 'Correo' }],
     filas: (t.terceros || []).map((x) => ({ c: [x.razon_social, x.tipo, x.ruc || '', x.dv || '', x.telefono || '', x.correo || ''], e: 'normal' }))
   });
-  return specs.concat(hojasAdicionales(d));
+  return sinExtra ? specs : specs.concat(hojasAdicionales(d));
+}
+
+// Paquete para la DGI: carátula, libros y transacciones del año, y los estados e informes de ese año
+export function armarSpecsPaquete(d, anio, contador) {
+  const t = d.tablas;
+  const delAnio = (f) => String(f || '').slice(0, 4) === String(anio);
+  const asientos = (t.asientos || []).filter((a) => delAnio(a.fecha));
+  const ids = new Set(asientos.map((a) => a.id));
+  const dd = { ...d, tablas: { ...t, asientos,
+    asiento_lineas: (t.asiento_lineas || []).filter((l) => ids.has(l.asiento_id)),
+    transacciones: (t.transacciones || []).filter((x) => delAnio(x.fecha)),
+    notas_credito: (t.notas_credito || []).filter((x) => delAnio(x.fecha)) } };
+  const e = d.empresa;
+  const caratula = {
+    titulo: `Paquete para la DGI · Año ${anio}`, subtitulo: e.razon_social, hoja: 'Carátula',
+    columnas: [{ t: 'Concepto' }, { t: 'Detalle', w: 1 }],
+    filas: [
+      ['Contribuyente', e.razon_social], ['RUC', `${e.ruc || ''}${e.dv ? ' DV ' + e.dv : ''}`], ['Año fiscal', String(anio)],
+      ['Generado el', fechaCorta(hoy())], ['Contador', contador || ''],
+      ['Asientos del año', String(asientos.length)], ['Transacciones del año', String(dd.tablas.transacciones.length)],
+      ['Contenido', 'Catálogo de cuentas, Diario general del año, Transacciones, Notas de crédito, Clientes y proveedores, y los estados e informes del año (estado de resultados, balance, ITBMS) cuando el respaldo los trae.'],
+      ['Otros documentos', 'Aparte, desde sus pestañas: Estados Financieros Pymes (PDF), Descargar Formato DR/DGI (Anexo 72) y la Declaración de Renta.'],
+      ['Conservación', 'Los libros y soportes se conservan mientras no prescriba la obligación: ISR 7 años y retenciones 15 años (art. 737 del Código Fiscal, texto por confirmar con la versión vigente); libros y registros indispensables hasta 5 años después del cierre del negocio (Código de Comercio, art. 93). No se sacan del país ni se destruyen antes de ese plazo.'],
+      ['Uso', 'Copia de lectura para atender un requerimiento. No sustituye al respaldo completo (JSON) ni a la certificación del contador.']
+    ].map((f) => ({ c: f, e: 'normal' }))
+  };
+  const specs = [caratula, ...armarSpecs(dd, true)];
+  const inf = d.informes && d.informes.por_anio && d.informes.por_anio[String(anio)];
+  if (inf) {
+    for (const [k, corto, largo] of INFORMES_ANIO) {
+      const x = hojaGenerica(`${corto} ${anio}`, `${largo} ${anio}`, inf[k], d, `${e.razon_social} · Año ${anio}`);
+      if (x) specs.push(x);
+    }
+    const itbms = [];
+    for (const m of Object.keys(inf.informe_itbms || {})) {
+      const f = inf.informe_itbms[m];
+      if (Array.isArray(f)) f.forEach((r) => itbms.push({ mes: Number(m), ...r }));
+    }
+    const xi = hojaGenerica(`ITBMS ${anio}`, `Informe de ITBMS ${anio}`, itbms, d, `${e.razon_social} · Año ${anio}`);
+    if (xi) specs.push(xi);
+  }
+  return specs;
 }
 
 export function seccionRespaldo(empresa) {
@@ -302,15 +344,32 @@ export function seccionRespaldo(empresa) {
     } finally { botones.forEach((b) => { b.disabled = false; }); }
   }
 
+  const anioPaq = h('input', { type: 'number', min: '2000', max: '2100', step: '1', inputmode: 'numeric', value: String(new Date().getFullYear() - (new Date().getMonth() < 3 ? 1 : 0)) });
+  const bp = h('button', { class: 'btn btn-sec', type: 'button', onclick: async () => {
+    const anio = Number(anioPaq.value);
+    if (!(anio >= 2000 && anio <= 2100)) { toast('Escribe el año del paquete.', 'error'); return; }
+    bp.disabled = true;
+    try {
+      const d = await obtenerRespaldo(empresa.id, (i, total, t) => { estado.textContent = `Reuniendo datos… ${i + 1} de ${total} (${t})`; });
+      const meta = { empresa: { razon_social: empresa.razon_social, ruc: empresa.ruc, dv: empresa.dv } };
+      descargar(construirXlsx(armarSpecsPaquete(d, anio), meta), `paquete-dgi-${anio}-${nombre()}-${hoy()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      estado.textContent = '';
+      toast('Paquete para la DGI descargado.');
+    } catch (e) { estado.textContent = ''; toast('No se pudo armar el paquete: ' + traducirError(e), 'error'); }
+    finally { bp.disabled = false; }
+  } }, 'Paquete para la DGI');
   const bj = h('button', { class: 'btn btn-sec', type: 'button', onclick: () => hacer('json') }, 'Respaldo completo (JSON)');
   const bx = h('button', { class: 'btn btn-sec', type: 'button', onclick: () => hacer('xlsx') }, 'Respaldo legible (Excel)');
-  botones.push(bj, bx);
+  botones.push(bj, bx, bp);
   cargarHistorial();
   return h('div', { class: 'grupo' },
     h('h3', null, 'Respaldo de la empresa'),
     h('p', { class: 'ayuda' }, 'Descarga todos los datos de esta empresa. Hazlo cada semana o antes de cualquier cambio grande y guarda el archivo fuera de la app (correo, Drive o tu computadora). El JSON tiene todo y sirve para restaurar la empresa; el Excel sirve para consultar. Las fotos y PDF adjuntos no se incluyen.'),
     ultimo,
     h('div', { class: 'acciones' }, bj, bx), estado,
+    h('h3', null, 'Paquete para la DGI'),
+    h('p', { class: 'ayuda' }, 'Excel de lectura con la carátula, el catálogo, el diario y las transacciones del año que elijas y los estados e informes de ese año. Sirve para atender un requerimiento. Los estados financieros en PDF y el Formato DR están en sus pestañas.'),
+    h('div', { class: 'acciones' }, campo('Año', anioPaq), bp),
     historial,
     empresa.rol === 'admin' ? seccionRestaurar(empresa, nombre) : null);
 }
