@@ -410,7 +410,7 @@ export async function vistaEstados(id) {
         h('button', { class: 'btn btn-sec', type: 'button', onclick: () => abrirAnteriores(tipo, rows).catch((er) => toast(traducirError(er), 'error')) }, `Cifras del año ${est.anio - 1}`)),
       avisoControl(rows),
       hay ? tablaEstado(tipo, rows) : h('p', { class: 'ayuda' }, 'No hay cifras para este año. Registra transacciones y, si ya terminó el año, haz el cierre anual.'),
-      hay ? tarjetaCierreFiscal(fiscal, est.anio) : null,
+      hay ? tarjetaCierreFiscal(fiscal, est.anio, { empresa, recargar: pintar }) : null,
       tipo === 'resultados' ? inventario : null);
     return { nodo, spec: hay ? specEstado(tipo, rows, est.anio) : null, fiscal };
   }

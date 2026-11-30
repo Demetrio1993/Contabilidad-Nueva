@@ -284,7 +284,7 @@ export async function vistaCierre(id) {
           empresa,
           obtener: () => (est.datos ? { specs: specs(est.datos), archivo: `${empresa.razon_social}-cierre-${est.anio}` } : null)
         })),
-        seccionAlertas(empresa, true), tarjetaVerificacion({ empresa, anio: est.anio }), ...[tarjetaAjustesIngresos(empresa)].filter(Boolean), tarjetaImpuestos(d), tarjetaCierreFiscal(d.fiscal, est.anio), seccionAnual(d), seccionMensual(d));
+        seccionAlertas(empresa, true), tarjetaVerificacion({ empresa, anio: est.anio }), ...[tarjetaAjustesIngresos(empresa)].filter(Boolean), tarjetaImpuestos(d), tarjetaCierreFiscal(d.fiscal, est.anio, { empresa, recargar: pintar }), seccionAnual(d), seccionMensual(d));
     } catch (e) {
       est.datos = null;
       zona.replaceChildren(h('div', { class: 'tarjeta error' }, h('p', null, traducirError(e))));
