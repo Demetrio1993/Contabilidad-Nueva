@@ -10,8 +10,17 @@ if (!window.supabase) {
 export const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 export const estado = { email: '', recuperando: false, roles: {} };
 // Número de versión que se muestra al pie. La descripción de cada versión es solo interna (manual y memoria).
-export const VERSION = '82';
+export const VERSION = '83';
 // Versión 31: catálogo reorganizado (gastos de operación y financieros), auxiliares por cuenta y cuadros con todos los montos.
+
+// Los métodos nativos replaceChildren, append y prepend escriben el texto "null" cuando reciben null,
+// undefined o false (por ejemplo, un bloque opcional que no aplica). Aquí se ignoran, para todas las pantallas.
+for (const nombre of ['replaceChildren', 'append', 'prepend']) {
+  const original = Element.prototype[nombre];
+  Element.prototype[nombre] = function (...hijos) {
+    return original.apply(this, hijos.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
+  };
+}
 
 // Crea elementos del DOM sin usar innerHTML (los datos nunca se interpretan como HTML)
 export function h(tag, props, ...hijos) {
